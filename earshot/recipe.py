@@ -426,8 +426,8 @@ def load(source):
         if text.startswith('{'):
             return check(json.loads(text))
         if os.path.isfile(text):
-            with open(text, encoding='utf-8-sig') as fh:
-                return check(json.load(fh))
+            from .report import read_json
+            return check(read_json(text))
     except json.JSONDecodeError as e:
         raise RecipeError(f'the recipe is not valid JSON: {e.msg} at line {e.lineno}, column {e.colno}') from None
     book = cookbook()

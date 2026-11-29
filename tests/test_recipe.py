@@ -472,6 +472,13 @@ def test_the_command_line_renders_a_file_standard_input_and_says_a_mistake(tmp_p
     assert 'thing: a recipe of 2 layers: switch/power_strip, swipe/hand' in capsys.readouterr().out
 
 
+@pytest.mark.parametrize('encoding', ['utf-8', 'utf-8-sig', 'utf-16'])
+def test_load_reads_a_recipe_file_as_windows_tools_write_it(tmp_path, encoding):
+    f = tmp_path / 'r.json'
+    f.write_text(json.dumps(rec(TAP, says='a café door'), ensure_ascii=False), encoding=encoding)
+    assert R.load(str(f))['says'] == 'a café door'
+
+
 def test_the_recipe_command_prints_the_form_three_examples_and_the_cookbook(capsys):
     assert cli.main(['recipe', '--example']) == 0
     said = capsys.readouterr().out
