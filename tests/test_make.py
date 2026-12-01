@@ -841,3 +841,17 @@ def test_a_length_within_a_tenth_of_a_second_says_nothing(tmp_path):
     assert _note(t, 8.0) is None
     t = {'dur_s': 5.0, 'note': '5.00 s, shorter than the 8 s asked: the longest this sound is made'}
     assert _note(t, 8.0) == '5.00 s, shorter than the 8 s asked'
+
+
+def test_pack_reads_utf16_manifest_written_by_powershell(tmp_path):
+    folder = tmp_path / 'set'
+    folder.mkdir()
+    sf.write(folder / 'tap.wav', np.zeros((4800, 2)), 48000)
+
+    manifest = {'sounds': [{'name': 'tap', 'file': 'tap.wav', 'loop': False}]}
+    (folder / 'manifest.json').write_bytes(json.dumps(manifest).encode('utf-16'))
+
+    result = pack(str(folder), str(folder / 'sprite.wav'))
+
+    assert list(result['sprite']) == ['tap']
+    assert (folder / 'sprite.wav').is_file()
