@@ -16,7 +16,7 @@ import os
 import numpy as np
 
 from .cli import common
-from .report import emit
+from .report import emit, read_json
 
 GAP_S = 0.25
 AUDIO = ('.wav', '.flac', '.ogg', '.mp3', '.m4a', '.webm')
@@ -36,15 +36,13 @@ def pack(files, out, gap=GAP_S, mono=False, names=None, loops=(), ys=None):
         folder = files
         man, rows, sprites = os.path.join(folder, 'manifest.json'), [], {os.path.basename(o) for o in outs}
         if os.path.isfile(man):
-            with open(man, encoding='utf-8') as fh:
-                rows = [s for s in json.load(fh).get('sounds', []) if os.path.isfile(os.path.join(folder, s['file']))]
+            rows = [s for s in read_json(man).get('sounds', []) if os.path.isfile(os.path.join(folder, s['file']))]
         for f in os.listdir(folder):               # a sprite made earlier in this folder is not a sound of the set
             if f.lower().endswith('.json') and f != 'manifest.json':
-                with open(os.path.join(folder, f), encoding='utf-8') as fh:
-                    try:
-                        doc = json.load(fh)
-                    except ValueError:
-                        continue
+                try:
+                    doc = read_json(os.path.join(folder, f))
+                except ValueError:
+                    continue
                 if isinstance(doc, dict) and 'sprite' in doc:
                     sprites.update(doc.get('src') or [])
         if rows:                                   # a set: exactly its sounds, in its order
