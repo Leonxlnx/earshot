@@ -122,9 +122,14 @@ def _decode(path, sr, ch):
 
 
 def load(path, sr=SR, mono=False, start=None, end=None, cache=True):
-    """decode `path` to float32 (n, 2) or (n,) when mono; optional [start, end) in seconds"""
+    """decode `path` to float32 (n, 2) or (n,) when mono; optional [start, end) in seconds (an `end` past the
+    file is the file's end; a negative or reversed range is a ValueError, never a silently wrong slice)"""
     if not os.path.exists(path):
         raise AudioError(f'no such file: {path}')
+    if start is not None and start < 0:
+        raise ValueError(f'start {start:.3f} s is negative')
+    if end is not None and end <= (start or 0.0):
+        raise ValueError(f'end {end:.3f} s must be after start {(start or 0.0):.3f} s')
     ch = 1 if mono else 2
     x = None
     npy = None
