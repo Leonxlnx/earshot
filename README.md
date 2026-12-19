@@ -1,5 +1,7 @@
 # earshot
 
+[![Sponsor Leon Lin on GitHub](https://raw.githubusercontent.com/Leonxlnx/earshot/main/.github/sponsor.svg)](https://github.com/sponsors/Leonxlnx)
+
 earshot makes sound effects for a coding agent, which cannot hear them. The agent asks in words; earshot answers from
 a catalogue of 922 designs, most of the realistic ones recorded things rebuilt in code, and renders a new take of the
 best one. When the catalogue has no such thing, the answer says so plainly, and `earshot build` makes it from
