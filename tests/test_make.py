@@ -707,6 +707,9 @@ def test_a_design_named_inside_its_family_wins_over_the_default():
     (dict(want='footsteps on wood', events=1000), 'events is a whole number'),
     (dict(want='a click', colour='red'), 'unknown option colour'),
     (dict(want='a click', bright='very'), 'bright is a number from -1 to 1'),
+    (dict(want='a click', bright=5), 'bright is a number from -1 to 1, not 5'),
+    (dict(want='a click', hard=-1.5), 'hard is a number from -1 to 1, not -1.5'),
+    (dict(want='a click', bright=float('nan')), 'bright is a number from -1 to 1, not nan'),
 ])
 def test_a_hurried_call_gets_one_plain_sentence(tmp_path, kw, said):
     out = tmp_path / 'x.wav'
@@ -742,6 +745,11 @@ def test_a_set_names_the_sets_that_exist_and_checks_its_sounds(tmp_path):
         make_set({'sounds': [{'name': 'rain', 'want': 'rain', 'dur': 36000}]}, out=str(tmp_path / 's'))
     with pytest.raises(ValueError, match='tap: say what sound'):
         make_set({'sounds': [{'name': 'tap', 'want': ' '}]}, out=str(tmp_path / 's'))
+    with pytest.raises(ValueError, match=re.escape('tap: bright is a number from -1 to 1, not 5')):
+        make_set({'sounds': [{'name': 'tap', 'want': 'a soft tap', 'axes': {'bright': 5}}]}, out=str(tmp_path / 's'))
+    with pytest.raises(ValueError, match=re.escape('tap: bright is a number from -1 to 1, not nan')):
+        make_set({'sounds': [{'name': 'tap', 'want': 'a soft tap', 'axes': {'bright': float('nan')}}]},
+                 out=str(tmp_path / 's'))
     assert not (tmp_path / 's').exists()
 
 
