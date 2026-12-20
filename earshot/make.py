@@ -80,6 +80,18 @@ def _length(v, what='dur'):
     return s
 
 
+def _amount(v, what):
+    """an axis as a number from -1 to 1 ("0.5" counts as 0.5; a word, a bool, NaN or 5 is refused), else a
+    ValueError that says so"""
+    try:
+        a = float('nan') if isinstance(v, bool) else float(v)
+    except (TypeError, ValueError):
+        a = float('nan')
+    if not -1 <= a <= 1:
+        raise ValueError(f'{what} is a number from -1 to 1, not {v!r}')
+    return a
+
+
 def _paths(out, n, fmt):
     base, ext = os.path.splitext(out)
     ext = ext or f'.{fmt or "wav"}'
@@ -714,8 +726,8 @@ def make(want=None, out=None, sound=None, n=1, seed=0, theme=None, listen=False,
                          f'mono, lufs, sr, bits, pitch, dur, voice, material, loop, events, recipe and the axes '
                          f'{", ".join(registry.AXES)} (-1 to 1)')
     for a, v in axes.items():
-        if v is not None and not isinstance(v, (int, float)) or isinstance(v, bool):
-            raise ValueError(f'{a} is a number from -1 to 1, not {v!r}')
+        if v is not None:
+            _amount(v, a)
     n, seed, dur = _whole(n, 'n (takes)', 1, MAX_TAKES), _whole(seed, 'seed', -2 ** 31, 2 ** 31 - 1), _length(dur)
     events = None if events is None else _whole(events, 'events', 1, MAX_EVENTS)
     if listen:      # before anything is made: listening needs the models' packages
@@ -1044,6 +1056,8 @@ def make_set(spec, out=None, theme=None, fmt=None, seed=0, mono=None, lufs=None,
             it['events'] = _whole(it['events'], f'{it["name"]}: events', 1, MAX_EVENTS)
         if it.get('loop') not in (None, True, False):
             raise ValueError(f'{it["name"]}: loop is true or false, not {it["loop"]!r}')
+        for a, v in (it.get('axes') or {}).items():
+            _amount(v, f'{it["name"]}: {a}')
         b, cands = choose(it.get('want'), it.get('sound'), pitch=it.get('pitch'), dur=it.get('dur'),
                           voice=it.get('voice'), material=it.get('material'), axes=it.get('axes'))
         if b.get('dur') is not None:
