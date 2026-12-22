@@ -275,11 +275,22 @@ def test_rank_shape_and_speed(idx):
     assert (time.perf_counter() - t0) / 4 < 0.03
 
 
-def test_rank_default_index_is_cached():
-    brief.rank(brief.read('coin'))
-    t0 = time.perf_counter()
-    brief.rank(brief.read('a soft coin pickup'))
-    assert time.perf_counter() - t0 < 0.03
+def test_rank_default_index_is_cached(monkeypatch):
+    # Count index builds: a slow runner does not imply a cache miss.
+    monkeypatch.setattr(brief, '_cache', {})
+    index = brief.index
+    builds = 0
+
+    def count_build(rows):
+        nonlocal builds
+        builds += 1
+        return index(rows)
+
+    monkeypatch.setattr(brief, 'index', count_build)
+    assert brief.rank(brief.read('coin'))
+    assert builds == 1
+    assert brief.rank(brief.read('a soft coin pickup'))
+    assert builds == 1
 
 
 def test_plain_interface_jobs_get_recorded_keys_and_switches(idx):
