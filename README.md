@@ -63,8 +63,10 @@ What is in the box:
 
 ## Install
 
-Python 3.10 or newer, CPU only; no GPU is used. ffmpeg on PATH is needed only to write ogg, mp3, m4a and webm (wav
-and flac are written without it) and to read video.
+Python 3.10 or newer, CPU only; no GPU is used. Install FFmpeg and put `ffmpeg` and `ffprobe` on PATH if you want
+to read existing audio or video, including WAV and FLAC inputs. `ffmpeg` decodes the audio; `ffprobe` checks the
+input's stream information. Generating a sound directly to WAV or FLAC does not require FFmpeg, but writing Ogg,
+MP3, M4A or WebM does.
 
 The base install makes sounds: `make`, `make_set`, `sounds`, recipes, the sound bank and film kits, and `pack`, on
 the command line, in Python and as MCP tools. It brings numpy, scipy, soundfile, soxr and numba (about 350 MB
