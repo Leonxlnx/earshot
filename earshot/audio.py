@@ -177,8 +177,10 @@ def probe(path):
                               'stream=codec_type,codec_name,sample_rate,channels,bit_rate,width,height,r_frame_rate:'
                               'stream_disposition=attached_pic:'
                               'format=duration,bit_rate', '-of', 'json', _ffmpeg_input(path)],
-                             capture_output=True, text=True, timeout=60).stdout
-        j = json.loads(out or '{}')
+                             capture_output=True, text=True, timeout=60)
+        if out.returncode != 0:
+            return {'probe_error': (out.stderr.strip() or f'ffprobe exited with status {out.returncode}')[:200]}
+        j = json.loads(out.stdout or '{}')
     except Exception as e:  # noqa: BLE001
         return {'probe_error': str(e)[:200]}
     streams = j.get('streams') or []
