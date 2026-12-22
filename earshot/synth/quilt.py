@@ -352,7 +352,7 @@ def stitch(tks, dur, r, loop=True, periodic=False, energy=0.0, piece=PIECE):
     out = np.zeros((total, 2))
     k = len(pieces)
     fades = [int(r.uniform(*FADE) * SR) // 2 * 2 for _ in range(k)]   # fades[i]: the joint after piece i
-    joints, at = [], 0
+    joints, norms, at = [], [], 0
     for i, (t, a, b) in enumerate(pieces):
         y = tks[t]['y']
         fin = fades[i - 1] if (i > 0 or loop) else 0
@@ -373,11 +373,12 @@ def stitch(tks, dur, r, loop=True, periodic=False, energy=0.0, piece=PIECE):
             A = y[b - fout // 2:b + fout // 2].mean(axis=1)
             B = tks[nt]['y'][na - fout // 2:na + fout // 2].mean(axis=1)
             rho = float(np.sum(A * B) / (np.sqrt(np.sum(A * A) * np.sum(B * B)) + 1e-12))
-            th = np.linspace(0.0, np.pi / 2, fout)
-            out[(at + b - a - fout // 2 + np.arange(fout)) % total] /= np.sqrt(
-                1.0 + 2.0 * max(rho, 0.0) * np.cos(th) * np.sin(th))[:, None]
+            norms.append(((at + b - a - fout // 2 + np.arange(fout)) % total, fout, rho))
             joints.append(((at + b - a) % total, fout, _under(preps[t], b, fout) or _under(preps[nt], na, fout)))
         at += b - a
+    for jidx, fout, rho in norms:
+        th = np.linspace(0.0, np.pi / 2, fout)
+        out[jidx] /= np.sqrt(1.0 + 2.0 * max(rho, 0.0) * np.cos(th) * np.sin(th))[:, None]
     if total != n:          # waves that came out a little long or short: the whole bed resampled (circularly)
         from scipy import signal
         out = signal.resample(out, n, axis=0)
