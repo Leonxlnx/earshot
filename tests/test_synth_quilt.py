@@ -136,3 +136,20 @@ def test_played_once_it_fades_in_and_out():
     y, info = quilt.stitch(_takes(2, per=1), 8.0, dsp.rng(3), loop=False)
     assert y.shape == (8 * SR, 2) and abs(y[0]).max() < 1e-6 and abs(y[-1]).max() < 1e-3
     assert not info['loop'] and len(info['joints']) == len(info['pieces']) - 1
+
+
+def test_correlated_crossfades_stay_flat_at_every_joint():
+    """Correlation power-normalization must run after all pieces are summed so interior joints do not bulge."""
+    t = np.arange(8 * SR) / SR
+    sine = (0.5 * np.sin(2.0 * np.pi * 200.0 * t))[:, None] * np.ones((1, 2))
+    for loop in (True, False):
+        y, info = quilt.stitch([{'y': sine, 'chunk': 0}], 5.0, dsp.rng(0), loop=loop)
+        assert len(info['joints']) >= (2 if loop else 1)
+        total = len(y)
+        for j, fout, _ in info['joints']:
+            idx = (j - fout // 2 + np.arange(fout)) % total
+            # When loop=False, skip checking amplitude on the outer 1 s tail fade region
+            if not loop and (j - fout // 2 < int(0.5 * SR) or j + fout // 2 > total - SR):
+                continue
+            peak = float(np.abs(y[idx]).max())
+            assert abs(peak - 0.5) < 1e-3, f'loop={loop} joint={j}: peak={peak:.6f} (expected 0.5)'
