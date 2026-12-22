@@ -730,6 +730,7 @@ def _scatter(lay, seed, i, notes):
                 piece = p * win[:len(p), None]
             else:
                 lo, hi = spans[pick[e]]
+                lo = min(lo, len(p) - size)  # the complete grain must fit even when the take starts late
                 hi = max(lo, min(hi, len(p) - size))
                 o = lo + int(u[e] * (hi - lo))
                 piece = p[o:o + size] * win[:, None]
