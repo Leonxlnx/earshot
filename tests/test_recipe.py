@@ -281,6 +281,14 @@ def test_scatter_lays_a_take_many_times_at_random_moments():
     assert m['checks']['ok'] and m['parts'] == ['switch/power_strip (scattered 40 a second over 3 s)']
 
 
+def test_scatter_grains_fit_when_a_reversed_take_starts_late():
+    r = rec({**TAP, 'reverse': True, 'scatter': {'rate': 40, 'dur': 0.3, 'grain': 0.2}})
+    y, m = R.render(r, seed=0)
+    assert y.ndim == 2 and y.shape[1] == 2
+    assert np.isfinite(y).all() and np.abs(y).max() > 0
+    assert m['dur_s'] > 0.3
+
+
 def test_scatter_stays_fast_with_thousands_of_events():
     import time
     r = rec({'sound': 'water/drop', 'scatter': {'rate': 200, 'dur': 10.0, 'pitch': 3, 'gain': 10, 'pan': 0.7}},
