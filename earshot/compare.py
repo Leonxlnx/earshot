@@ -68,7 +68,13 @@ def active_lufs(x):
 
 def active_length(x, floor_db=40.0):
     """seconds from the first to the last 10 ms frame within floor_db of the loudest frame"""
-    e = features.frame_rms(audio.to_mono(np.asarray(x, np.float32)), int(0.01 * audio.SR))
+    x = np.asarray(x, np.float32)
+    win = int(0.01 * audio.SR)
+    if x.ndim == 2:
+        # A mono fold-down can cancel audible opposite-polarity channels.
+        e = np.sqrt(np.mean([features.frame_rms(ch, win) ** 2 for ch in x.T], axis=0))
+    else:
+        e = features.frame_rms(x, win)
     on = np.nonzero(20 * np.log10(e) >= 20 * np.log10(e.max()) - floor_db)[0]
     return round(min(len(x) / audio.SR, (on[-1] - on[0] + 1) * 0.01), 3)
 
