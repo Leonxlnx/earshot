@@ -58,8 +58,12 @@ def _ms(v):
 
 
 def active_lufs(x):
-    """gated integrated loudness of the sound padded to >= 0.4 s: trailing / leading silence does not change it"""
+    """gated integrated loudness after removing digital silence at both ends and padding to >= 0.4 s"""
     x = np.asarray(x, np.float32)
+    active = np.any(x != 0, axis=1) if x.ndim == 2 else x != 0
+    if active.any():
+        # Gated blocks may contain part of a take, so padding changes their average.
+        x = x[active.argmax():len(x) - active[::-1].argmax()]
     n = int(0.4 * audio.SR)
     if len(x) < n:
         x = np.concatenate([x, np.zeros((n - len(x),) + x.shape[1:], np.float32)])
