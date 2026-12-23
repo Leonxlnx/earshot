@@ -2288,7 +2288,9 @@ def _learned_twin(b, sid, out, idx):
     rows, terms = idx[0], idx[1]
     if _cache.get('pos_key') != id(idx):
         _cache['pos_key'], _cache['pos'] = id(idx), {r['id']: k for k, r in enumerate(rows)}
-    k = _cache['pos'][twin]
+    k = _cache['pos'].get(twin)
+    if k is None:
+        return None
     if excluded(b, rows[k], terms[k]) or (b.get('dir') and terms[k]['dir'] == -b['dir']):
         return None
     return twin
