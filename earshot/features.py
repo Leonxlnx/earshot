@@ -177,6 +177,12 @@ def measure(src, music=False, start=None, end=None, light=False):
         x = audio.load(src, start=start, end=end)
     else:
         x = _stereo(src)
+        total = len(x) / SR
+        if start and start >= total:
+            raise ValueError(f'start {start:g} s is at or beyond the end of the array ({total:g} s long)')
+        first = int(round((start or 0.0) * SR))
+        last = len(x) if end is None else min(len(x), int(round(end * SR)))
+        x = x[first:last]
     m = x.mean(axis=1)
     n = len(m)
     r = {'duration': round(n / SR, 3)}
