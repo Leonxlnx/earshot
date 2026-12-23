@@ -143,3 +143,24 @@ def test_loop_rendered_once_reserves_its_requested_format(tmp_path, tone_catalog
     assert result['sounds'][0]['loop'] is False
     assert result['sounds'][0]['files'] == ['tap.mp3']
     assert (tmp_path / 'tap.mp3').is_file() and (tmp_path / 'tap.flac').is_file()
+
+
+@pytest.mark.parametrize('fmt', ['wav', ['wav', 'flac']])
+@pytest.mark.parametrize('sprite', [None, 'sprite.wav'])
+def test_nested_sound_names_point_to_written_files(tmp_path, tone_catalogue, fmt, sprite):
+    from earshot.pack import pack
+
+    spec = {'sounds': [{'name': 'nested/tap', 'sound': 'test/tone', 'n': 2, 'dur': 0.2},
+                       {'name': 'other', 'sound': 'test/tone', 'dur': 0.4}], 'format': fmt}
+    result = make_set(spec, out=str(tmp_path), sprite=sprite)
+    manifest = json.loads((tmp_path / 'manifest.json').read_text())
+    assert manifest['sounds'] == result['sounds']
+    assert [row['name'] for row in manifest['sounds']] == ['tap_1', 'tap_2', 'other']
+    expected = [tmp_path / 'nested/tap_1.wav', tmp_path / 'nested/tap_2.wav', tmp_path / 'other.wav']
+    assert [tmp_path / row['file'] for row in manifest['sounds']] == expected
+    for row in manifest['sounds']:
+        for file in row['files']:
+            assert sf.info(tmp_path / file).duration == pytest.approx(row['dur_s'], abs=0.002)
+    assert set(map(Path, result['files'])) == {tmp_path / f for row in manifest['sounds'] for f in row['files']}
+    again = pack(str(tmp_path), str(tmp_path / 'again.wav'))
+    assert set(json.loads(Path(again['map']).read_text())['sprite']) == {'tap_1', 'tap_2', 'other'}
