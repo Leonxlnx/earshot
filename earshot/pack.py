@@ -34,7 +34,10 @@ def pack(files, out, gap=GAP_S, mono=False, names=None, loops=(), ys=None):
     outs = [out] if isinstance(out, str) else list(out)
     if isinstance(files, str):
         folder = files
-        man, rows, sprites = os.path.join(folder, 'manifest.json'), [], {os.path.basename(o) for o in outs}
+        def identity(path):
+            return os.path.normcase(os.path.realpath(path))
+
+        man, rows, sprites = os.path.join(folder, 'manifest.json'), [], {identity(o) for o in outs}
         if os.path.isfile(man):
             with open(man, encoding='utf-8') as fh:
                 rows = [s for s in json.load(fh).get('sounds', []) if os.path.isfile(os.path.join(folder, s['file']))]
@@ -46,13 +49,15 @@ def pack(files, out, gap=GAP_S, mono=False, names=None, loops=(), ys=None):
                     except ValueError:
                         continue
                 if isinstance(doc, dict) and 'sprite' in doc:
-                    sprites.update(doc.get('src') or [])
+                    sprites.update(identity(os.path.join(folder, p)) for p in doc.get('src') or []
+                                   if isinstance(p, str))
         if rows:                                   # a set: exactly its sounds, in its order
-            files = [os.path.join(folder, s['file']) for s in rows if s['file'] not in sprites]
+            files = [os.path.join(folder, s['file']) for s in rows
+                     if identity(os.path.join(folder, s['file'])) not in sprites]
             loops = loops or [s['name'] for s in rows if s.get('loop')]
         else:
             files = sorted(os.path.join(folder, f) for f in os.listdir(folder)
-                           if f.lower().endswith(AUDIO) and f not in sprites)
+                           if f.lower().endswith(AUDIO) and identity(os.path.join(folder, f)) not in sprites)
     if not files:
         raise ValueError('nothing to pack: no audio files')
     names = list(names) if names else [os.path.splitext(os.path.basename(f))[0] for f in files]
