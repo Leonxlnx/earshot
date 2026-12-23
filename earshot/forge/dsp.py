@@ -267,7 +267,7 @@ def place(dst, x, t, gain=1.0):
 
 def trim_tail(x, floor_db=-70.0, keep=0.01):
     """cut trailing samples quieter than floor_db (relative to the peak), keeping `keep` s after the last loud one"""
-    m = np.abs(x if x.ndim == 1 else x.max(axis=1))
+    m = np.abs(x) if x.ndim == 1 else np.abs(x).max(axis=1)
     loud = np.nonzero(m >= m.max() * 10 ** (floor_db / 20))[0]
     end = min(len(x), (loud[-1] if len(loud) else len(x)) + n_of(keep))
     return x[:end]
