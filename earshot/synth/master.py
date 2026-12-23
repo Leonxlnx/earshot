@@ -32,7 +32,7 @@ def stereo(y):
 def trim(y, floor_db=-66.0, keep=0.012, fade=0.008):
     """cut the silent end (everything after the last sample within floor_db of the peak, plus `keep` s) and fade the
     new end out, so a tail is never cut while it is audible"""
-    y = np.array(dsp.trim_tail(np.asarray(y, np.float64), floor_db, keep))
+    y = np.array(dsp.trim_tail(np.asarray(y, np.float64), floor_db, keep, absolute_channels=True))
     k = min(len(y), dsp.n_of(fade))
     if k > 1:
         w = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
