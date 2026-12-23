@@ -1147,8 +1147,10 @@ def make_set(spec, out=None, theme=None, fmt=None, seed=0, mono=None, lufs=None,
         files = [master.write(f'{stem}.{f}', y, mono=mono and not d.loop, bits=16 if f == 'wav' else 24)
                  for f in own]
         ys.append(y)
-        rows.append({'name': os.path.basename(stem), 'file': os.path.basename(files[0]),
-                     'files': [os.path.basename(f) for f in files], 'sound': d.id, 'dur_s': meta['dur_s'],
+        # Take identities remain basenames, but file paths are relative to the manifest directory.
+        relfiles = [os.path.relpath(f, out).replace(os.sep, '/') for f in files]
+        rows.append({'name': os.path.basename(stem), 'file': relfiles[0],
+                     'files': relfiles, 'sound': d.id, 'dur_s': meta['dur_s'],
                      'lufs_max': meta['lufs_max'], 'loop': loop, 'ok': meta['checks']['ok'],
                      **({'pitch': meta['pitch']} if meta.get('pitch') else {}),
                      **({'member': meta['member']} if meta.get('member') else {})})
