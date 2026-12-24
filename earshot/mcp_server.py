@@ -6,9 +6,9 @@
     python -m earshot.mcp_server [--warm]   # the same server without the CLI front end
 
 Register with Claude Code (user scope = every project; -e passes environment variables to the server):
-    claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- /path/to/earshot/.venv/bin/python -m earshot mcp
+    claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- /path/to/earshot/.venv/bin/earshot mcp
 Any MCP client (project .mcp.json, Claude Desktop, Cursor ...):
-    {"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/python", "args": ["-m", "earshot", "mcp"],
+    {"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/earshot", "args": ["mcp"],
                                 "env": {"EARSHOT_THREADS": "3", "GEMINI_API_KEY": "${GEMINI_API_KEY:-}"}}}}
 GEMINI_API_KEY is only for the optional llm_critique tool: keep the key in the user's own environment and reference it
 as ${GEMINI_API_KEY:-} (Claude Code expands it at startup); never write a literal key into .mcp.json or any project
@@ -969,7 +969,7 @@ def add_cli(sub):
     from .cli import common
     p = common(sub.add_parser('mcp', help='run earshot as an MCP server (stdio) for coding agents',
                               description='MCP stdio server. Register: claude mcp add earshot -- '
-                                          '<python> -m earshot mcp'))
+                                          '<venv>/bin/earshot mcp'))
     p.add_argument('--warm', action='store_true', help='load CLAP + AST in the background at startup')
     p.add_argument('--tools', action='store_true', help='list the tools and exit (does not start the server)')
     p.set_defaults(func=serve)

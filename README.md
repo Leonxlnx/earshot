@@ -404,13 +404,13 @@ extra (they answer with the install command until it is there).
 
 ```bash
 claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- earshot mcp     # uv or pip install
-claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- /path/to/earshot/.venv/bin/python -m earshot mcp   # clone
+claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- /path/to/earshot/.venv/bin/earshot mcp   # clone
 ```
 
 Or in any client's `.mcp.json`:
 
 ```json
-{"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/python", "args": ["-m", "earshot", "mcp"],
+{"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/earshot", "args": ["mcp"],
   "env": {"EARSHOT_THREADS": "3"}}}}
 ```
 

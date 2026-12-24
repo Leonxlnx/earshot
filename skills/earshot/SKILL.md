@@ -529,8 +529,8 @@ open models (about 1.1 GB to download, about 2.2 GB on disk) on first use. In a 
 - **CLI**: `earshot <command> ... [--json] [--out result.json]`. Text output starts with a plain summary; times are
   m:ss.ss in text and seconds in JSON. Errors are one line on stderr: `earshot <command>: error: ...`, exit 1.
 - **MCP** (models stay loaded between calls): `claude mcp add earshot --scope user -e EARSHOT_THREADS=3 --
-  /path/to/earshot/.venv/bin/python -m earshot mcp`, or in any client's `.mcp.json`:
-  `{"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/python", "args": ["-m", "earshot", "mcp"],
+  /path/to/earshot/.venv/bin/earshot mcp`, or in any client's `.mcp.json`:
+  `{"mcpServers": {"earshot": {"command": "/path/to/earshot/.venv/bin/earshot", "args": ["mcp"],
   "env": {"EARSHOT_THREADS": "3", "GEMINI_API_KEY": "${GEMINI_API_KEY:-}"}}}}` (the key line only for the optional
   llm tool; never write a literal key into a project file). Tools: make, make_set, sounds (no models); build; measure,
   describe, match, rank, find, compare, ab, realness, timeline, sheet, critique, doctor, llm_critique; the sound
