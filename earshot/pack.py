@@ -32,6 +32,12 @@ def pack(files, out, gap=GAP_S, mono=False, names=None, loops=(), ys=None):
     from . import audio
     from .synth import master
     outs = [out] if isinstance(out, str) else list(out)
+    mp = os.path.splitext(outs[0])[0] + '.json'
+    map_dir = os.path.dirname(os.path.abspath(mp))
+    try:
+        src = [os.path.relpath(o, map_dir).replace(os.sep, '/') for o in outs]
+    except ValueError as exc:
+        raise ValueError('sprite outputs must be on the same filesystem drive as the map') from exc
     if isinstance(files, str):
         folder = files
         man, rows, sprites = os.path.join(folder, 'manifest.json'), [], {os.path.basename(o) for o in outs}
@@ -72,9 +78,8 @@ def pack(files, out, gap=GAP_S, mono=False, names=None, loops=(), ys=None):
     y = np.concatenate(parts[:-1])
     for o in outs:
         master.write(o, y, mono=mono, bits=16)
-    mp = os.path.splitext(outs[0])[0] + '.json'
     with open(mp, 'w', encoding='utf-8', newline='\n') as fh:
-        json.dump({'src': [os.path.basename(o) for o in outs], 'sprite': sprite}, fh, indent=1)
+        json.dump({'src': src, 'sprite': sprite}, fh, indent=1)
         fh.write('\n')
     kb = ', '.join(f'{os.path.getsize(o) / 1024:.0f} kB' for o in outs)
     shown = outs[0] if len(outs) == 1 else ' + '.join([outs[0]] + [os.path.basename(o) for o in outs[1:]])
