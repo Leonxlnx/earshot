@@ -128,12 +128,18 @@ def _many(paths, what='paths'):
     if not paths:
         raise ToolFailure(f'{what}: give at least one file, folder or glob')
     expanded = [os.path.abspath(os.path.expanduser(str(p).strip().strip('"'))) for p in paths]
-    empty = [p for p in expanded if not audio.list_media([p])]
+    matches = [audio.list_media([p]) for p in expanded]
+    empty = [p for p, files in zip(expanded, matches) if not files]
     if empty:
         raise ToolFailure(f'{what}: no audio/video files found in {", ".join(empty[:5])} (no such file or folder, or '
                           f'nothing playable in it; the server runs in {os.getcwd()}). Fix or remove '
                           f'{"it" if len(empty) == 1 else "them"}.')
-    return audio.list_media(expanded)
+    # Keep the first spelling of each path, as list_media does, without walking the folders again.
+    files = {}
+    for group in matches:
+        for path in group:
+            files.setdefault(os.path.normcase(os.path.abspath(path)), path)
+    return list(files.values())
 
 
 def _api(name):
