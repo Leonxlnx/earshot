@@ -1431,3 +1431,16 @@ def test_a_thing_is_answered_by_its_own_words_not_by_a_word_it_shares(idx, text,
     blowing"), a comparison ("like a ship horn") or what a product's job is done to ("putting a window away")"""
     top = brief.rank(brief.read(text), idx=idx, top=3)[0]['id']
     assert (want is None or top.startswith(want)) and (not_ is None or not top.startswith(not_)), (text, top)
+
+
+@pytest.mark.parametrize('text,dur,dur_max,gap', [
+    ('a click under half a second', None, 0.5, None),
+    ('a click at most half a second', None, 0.5, None),
+    ('two knocks half a second apart', None, None, 0.5),
+    ('two knocks half a second between each', None, None, 0.5),
+    ('three beeps half a second apart, 2 seconds', 2.0, None, 0.5),
+    ('a click half a second', 0.5, None, None),
+])
+def test_half_second_timing(text, dur, dur_max, gap):
+    b = brief.read(text)
+    assert (b['dur'], b['dur_max'], b['gap']) == (dur, dur_max, gap)

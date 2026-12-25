@@ -378,10 +378,8 @@ def _numbers(b, text):
     if m:
         b['pitch'] = b['pitch'] or 'C4'
         text = cut(m, text)
-    m = re.search(r'\bhalf a second\b', text, re.I)
-    if m:
-        b['dur'] = 0.5
-        text = cut(m, text)
+    # Normalize the phrase before parsing gaps and duration ceilings as well as lengths.
+    text = re.sub(r'\bhalf a second\b', '0.5 seconds', text, flags=re.I)
     # "ten seconds", "two minutes": a number in words before a unit of time is that number
     text = re.sub(r'\b(' + '|'.join(w for w in NUMBER_WORDS if ' ' not in w) + r')(?=\s+(?:seconds?|secs?|minutes?)\b)',
                   lambda m_: str(NUMBER_WORDS[m_.group(1).lower()]), text, flags=re.I)
