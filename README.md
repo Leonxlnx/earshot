@@ -126,12 +126,13 @@ downloads it, and `earshot doctor --fetch` replaces it with the pinned safetenso
 never downloads, and a model missing from the cache is an error that says so. earshot never sets or clears them.
 
 **Settings** (environment variables): `EARSHOT_THREADS` (torch CPU threads, default min(4, cores/2); the CLI and the
-MCP server hold numpy and scipy's OpenBLAS to it too, unless `OPENBLAS_NUM_THREADS` is set), `EARSHOT_HOME` (the
-cache root), `EARSHOT_PRECISION` (`bf16` by default, used only on CPUs with native bf16 such as AVX512-BF16 or AMX,
-fp32 everywhere else; `fp32` forces fp32), `EARSHOT_CLAP` / `EARSHOT_AST` (another Hub model id, or a local model
-folder with `config.json` and `model.safetensors`, loaded from disk as it is) and `EARSHOT_CLAP_REVISION` /
-`EARSHOT_AST_REVISION` (another Hub revision; safetensors weights only). `earshot doctor` reports the revisions and
-what the cache holds; `--load` also what loads.
+MCP server hold numpy and scipy's OpenBLAS to it too, unless `OPENBLAS_NUM_THREADS` is set), `EARSHOT_HOME` (the cache
+root), `EARSHOT_DECODED_MAX_GB` (size limit of the decoded audio in the cache, default 5, least recently used out
+first; `0` keeps none, `inf` removes the limit), `EARSHOT_PRECISION` (`bf16` by default, used only on CPUs with native
+bf16 such as AVX512-BF16 or AMX, fp32 everywhere else; `fp32` forces fp32), `EARSHOT_CLAP` / `EARSHOT_AST` (another
+Hub model id, or a local model folder with `config.json` and `model.safetensors`, loaded from disk as it is) and
+`EARSHOT_CLAP_REVISION` / `EARSHOT_AST_REVISION` (another Hub revision; safetensors weights only). `earshot doctor`
+reports the revisions and what the cache holds; `--load` also what loads.
 
 ## Make sounds
 
