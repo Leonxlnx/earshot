@@ -1102,7 +1102,8 @@ def top_accents(ev, n=3):
 
 
 def _unanswered_line(kind, it):
-    who = ' '.join(v for v in (it.get('kind') if it.get('kind') != 'cue' else '', it.get('id') or '') if v)
+    who = ' '.join(str(v) for v in (it.get('kind') if it.get('kind') != 'cue' else None, it.get('id'))
+                   if v is not None and v != '')        # ids are often numbers in a JSON file, 0 included
     who = f' {who}' if who and kind == 'cues' else ''
     if it['status'] == 'peak':
         why = (f"no onset; level peak {it['offset_ms']:+.0f} ms, rising {it['event_prominence_db']:.0f} dB "
