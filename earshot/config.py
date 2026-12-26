@@ -2,6 +2,9 @@
 
 EARSHOT_HOME     cache root (models, embeddings, decoded audio). Default: <repo>/.cache in a source checkout,
                  else ~/.cache/earshot.
+EARSHOT_DECODED_MAX_GB
+                 size limit of the decoded audio in the cache (default 5; one stereo hour is about 1.4 GB). The least
+                 recently used copies go first; 0 keeps none, inf removes the limit
 EARSHOT_THREADS  torch CPU threads per process (default: min(4, cores // 2)); earshot never uses a GPU. The CLI and
                  the MCP server also give numpy / scipy's OpenBLAS this limit, unless OPENBLAS_NUM_THREADS is set.
 EARSHOT_CLAP     CLAP model: a Hub id (default laion/larger_clap_general) or a local model folder (config.json plus
@@ -79,6 +82,18 @@ def threads():
     if os.environ.get('EARSHOT_THREADS'):
         return max(1, int(os.environ['EARSHOT_THREADS']))
     return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
+def decoded_max_bytes():
+    """size limit of DEC_CACHE in bytes. Read at call time"""
+    raw = os.environ.get('EARSHOT_DECODED_MAX_GB') or '5'
+    try:
+        gb = float(raw)
+    except ValueError:
+        gb = -1.0
+    if not gb >= 0:                 # negative, NaN or not a number
+        raise ValueError(f'EARSHOT_DECODED_MAX_GB must be a number of gigabytes, 0 or more (got {raw!r})')
+    return gb * 1e9
 
 
 def ensure_dirs():

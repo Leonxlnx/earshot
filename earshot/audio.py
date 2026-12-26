@@ -2,7 +2,8 @@
 
 Any file ffmpeg can read works (wav/flac/ogg/mp3/m4a and the audio track of mp4/mov/webm). Audio is decoded once to
 float32 at 48 kHz and cached under EARSHOT_HOME/decoded (keyed on path, size, mtime and 16 sampled 4 KB blocks of the
-content, so a same-size replacement that kept its timestamp is still noticed), so repeated calls are fast.
+content, so a same-size replacement that kept its timestamp is still noticed), so repeated calls are fast. The
+folder stays under EARSHOT_DECODED_MAX_GB (default 5): the least recently used copies go first.
 
     x = load('kick.ogg')                 # (n, 2) float32 at 48 kHz
     m = load('kick.ogg', mono=True)      # (n,)
@@ -125,6 +126,34 @@ def _decode(path, sr, ch):
     return x.reshape(-1, ch) if ch > 1 else x
 
 
+def _trim_decoded(limit, keep):
+    """remove the least recently used decoded copies until DEC_CACHE is within `limit` bytes; never `keep`. A file
+    that cannot be read or removed (another process holds it or was faster) is skipped"""
+    files = []
+    try:
+        with os.scandir(config.DEC_CACHE) as it:
+            for e in it:
+                if e.name.endswith('.npy'):
+                    try:
+                        st = e.stat()
+                    except OSError:
+                        continue
+                    files.append((st.st_mtime_ns, st.st_size, e.path))
+    except OSError:
+        return
+    total = sum(size for _, size, _ in files)
+    for _, size, f in sorted(files):
+        if total <= limit:
+            return
+        if os.path.basename(f) == os.path.basename(keep):
+            continue
+        try:
+            os.remove(f)
+        except OSError:
+            continue
+        total -= size
+
+
 def load(path, sr=SR, mono=False, start=None, end=None, cache=True):
     """decode `path` to float32 (n, 2) or (n,) when mono; optional [start, end) in seconds"""
     if not os.path.exists(path):
@@ -133,16 +162,22 @@ def load(path, sr=SR, mono=False, start=None, end=None, cache=True):
     x = None
     npy = None
     if cache:
+        limit = config.decoded_max_bytes()
         npy = os.path.join(config.DEC_CACHE, _key(path, sr, ch) + '.npy')
         if os.path.exists(npy):
             try:
                 x = np.load(npy)
             except Exception:
                 x = None
+            else:
+                try:
+                    os.utime(npy)           # recently used: the last to go when the cache is full
+                except OSError:
+                    pass
     if x is None:
         x = _decode(path, sr, ch)
-        if npy:
-            write_cache(npy, lambda tmp: np.save(tmp, x))
+        if npy and x.nbytes <= limit and write_cache(npy, lambda tmp: np.save(tmp, x)):
+            _trim_decoded(limit, npy)
     bad = ~np.isfinite(x)
     if bad.any():   # one NaN / Inf sample breaks every analysis downstream (#12)
         bad = bad.any(axis=-1) if x.ndim == 2 else bad
