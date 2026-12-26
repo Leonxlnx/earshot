@@ -297,17 +297,25 @@ def add_cli(sub):
     p.add_argument('--end', type=float, help='measure only up to this time (s)')
 
     def run(a):
-        res = []
+        res, failed = [], []
         audio.check_paths(a.files, 'files')
         files = audio.list_media(a.files)
         if not files:
             raise audio.AudioError('no audio/video files found in: ' + ', '.join(a.files))
         for f in files:
-            r = measure(f, music=a.music, start=a.start, end=a.end, light=a.light)
+            try:
+                r = measure(f, music=a.music, start=a.start, end=a.end, light=a.light)
+            except (audio.AudioError, ValueError) as e:  # one bad file must not stop the batch
+                r = {'error': str(e)}
+                failed.append(e)
             r['file'] = f
             r['summary'] = _text(r, os.path.basename(f))
             res.append(r)
-        out = res[0] if len(res) == 1 else {'summary': f'{len(res)} files measured.', 'files': res}
+        if len(failed) == len(files):
+            raise failed[0]
+        done = len(files) - len(failed)
+        said = f"{done} file{'s' if done != 1 else ''} measured" + (f', {len(failed)} failed' if failed else '') + '.'
+        out = res[0] if len(res) == 1 else {'summary': said, 'files': res}
         emit(out, a, text='\n'.join(r['summary'] for r in res))
-        return 0 if res else 1
+        return 1 if failed else 0
     p.set_defaults(func=run)
