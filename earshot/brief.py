@@ -1891,6 +1891,14 @@ def sketched(b):
     return tuple(sorted(ids, key=lambda i: not _family_words(i) & said))
 
 
+def _positions(idx):
+    """{id: its place in the index}, kept for the last index asked about. The key is the index itself: the id() of a
+    released one may come back for another"""
+    if _cache.get('pos_idx') is not idx:
+        _cache['pos_idx'], _cache['pos'] = idx, {r['id']: k for k, r in enumerate(idx[0])}
+    return _cache['pos']
+
+
 def _nearest(b, out, idx):
     """a ranking that is never empty and says the nearest where the catalogue lacks what was asked: for a request
     whose thing or action the reader does not know (b['absent'], and the first design was not found by that word) the
@@ -1901,9 +1909,7 @@ def _nearest(b, out, idx):
     that the hard filters allow. make.doubt says of each that it is only the nearest. Last, a plain request in the
     words of lexicon.PLAIN_LEADS gets the design that leads it"""
     rows, terms = idx[0], idx[1]
-    if _cache.get('pos_key') != id(idx):
-        _cache['pos_key'], _cache['pos'] = id(idx), {r['id']: k for k, r in enumerate(rows)}
-    pos = _cache['pos']
+    pos = _positions(idx)
 
     def free(sid):
         return sid in pos and not excluded(b, rows[pos[sid]], terms[pos[sid]])
@@ -2203,9 +2209,7 @@ def _twin(sid, out, idx):
     family that is that job, not one that merely lists it: kick/deep is a drum, not a deep impact), or None"""
     if not idx:
         return None
-    if _cache.get('pos_idx') is not idx:
-        _cache['pos_idx'], _cache['pos'] = idx, {r['id']: k for k, r in enumerate(idx[0])}
-    pos, terms = _cache['pos'], idx[1]
+    pos, terms = _positions(idx), idx[1]
     fam, name, jobs = sid.split('/')[0], _name_words(sid), terms[pos[sid]]['family']
     for r in out:
         if r['id'] == sid:
@@ -2234,9 +2238,7 @@ def _preferred(b, sid, out, idx, twins=True):
             and _key(name_.split('_') + fam_.split('_')) not in _reverse()['c']):
         return None
     rows, terms = idx[0], idx[1]
-    if _cache.get('pos_idx') is not idx:
-        _cache['pos_idx'], _cache['pos'] = idx, {r['id']: k for k, r in enumerate(rows)}
-    pos = _cache['pos']
+    pos = _positions(idx)
     fam, prior = sid.split('/')[0], rows[pos[sid]].get('prior', 1.0)
     if 'real' in rows[pos[sid]].get('tags', ()):
         return None
@@ -2286,9 +2288,7 @@ def _learned_twin(b, sid, out, idx):
         return None                     # an unranked recording only for a kind of sound named as the thing itself
         #                                 ("a knock": the door's knock, recorded; "a knock cue" keeps the cue)
     rows, terms = idx[0], idx[1]
-    if _cache.get('pos_key') != id(idx):
-        _cache['pos_key'], _cache['pos'] = id(idx), {r['id']: k for k, r in enumerate(rows)}
-    k = _cache['pos'][twin]
+    k = _positions(idx)[twin]
     if excluded(b, rows[k], terms[k]) or (b.get('dir') and terms[k]['dir'] == -b['dir']):
         return None
     return twin

@@ -1,4 +1,6 @@
+import pytest
 from earshot import brief
+from earshot.make import sounds
 
 
 def _rows(family):
@@ -41,3 +43,29 @@ def test_temporary_catalogues_match_cold_rankings():
     finally:
         brief._cache.clear()
         brief._cache.update(previous)
+
+
+def test_a_search_that_found_nothing_leaves_the_next_ranking_alone():
+    """a filtered search no word of which is known asks only `_nearest` for a design; the next request for the whole
+    catalogue must not read the positions of that filtered index"""
+    previous = dict(brief._cache)
+    try:
+        brief._cache.clear()
+        whole, part = brief.index(_rows('cork') + _rows('bottle')), brief.index(_rows('bottle'))
+        query = brief.read('a cork pop')
+        cold = brief.rank(query, idx=whole)
+        assert [r['id'] for r in brief.rank(brief.read('zzzz'), idx=part)] == ['bottle/pop']
+        assert brief.rank(query, idx=whole) == cold
+    finally:
+        brief._cache.clear()
+        brief._cache.update(previous)
+
+
+@pytest.mark.parametrize('words', ['a doorbell', 'a knock', 'rain on a window'])
+def test_make_finds_its_design_after_a_filtered_search(words):
+    query = brief.read(words)
+    brief._cache.pop('pos_idx', None)
+    brief._cache.pop('pos', None)
+    cold = brief.rank(query, top=3)
+    sounds(search='zzzz', family='step')
+    assert brief.rank(query, top=3) == cold
