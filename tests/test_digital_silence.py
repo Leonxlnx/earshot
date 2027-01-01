@@ -33,6 +33,22 @@ def _signal(case):
     return x, expected
 
 
+@pytest.mark.parametrize('case', ['sine', 'quiet_noise', 'sine_and_pause'])
+def test_zeros_inside_a_wave_are_not_digital_silence(tmp_path, case):
+    """a 1 kHz sine crosses zero on a sample every 0.5 ms, and quiet 16-bit noise is 0 about a third of the time"""
+    x = 0.1 * np.sin(2 * np.pi * np.arange(48000) / 48)
+    expected = 0.0
+    if case == 'quiet_noise':
+        x = np.random.RandomState(0).randn(48000) / 32768
+        assert 0.3 < np.mean(np.rint(x * 32768) == 0) < 0.45
+    elif case == 'sine_and_pause':
+        x[12000:24000] = 0
+        expected = 0.25
+    path = str(tmp_path / f'{case}.wav')
+    sf.write(path, x, 48000, subtype='PCM_16')
+    assert features.measure(path, light=True)['digital_silence_frac'] == pytest.approx(expected, abs=1e-4)
+
+
 @pytest.mark.parametrize('case', ['mono', 'dual_mono', 'antiphase', 'one_channel_silent',
                                   'alternating_channels', 'shared_padding', 'all_silent', 'threshold'])
 @pytest.mark.parametrize('kind', ['array', 'wav'])

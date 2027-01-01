@@ -6,8 +6,9 @@
 
 Fields (all optional: short sounds skip what needs length):
   duration, peak_dbfs, true_peak_dbtp (4x oversampled), rms_dbfs, lufs (BS.1770 integrated), lra_lu, short_term_max_lufs,
-  clipped_samples, dc, noise_floor_dbfs (10th pct of 20 ms RMS), dynamic_range_db, digital_silence_frac (fraction of sample frames where
-  every channel has |sample| < 1e-6; phase cancellation or one silent channel is not digital silence; edit / fade /
+  clipped_samples, dc, noise_floor_dbfs (10th pct of 20 ms RMS), dynamic_range_db, digital_silence_frac (fraction of sample frames in
+  stretches of 1 ms or more where every channel has |sample| < 1e-6; a single zero sample, phase cancellation or one
+  silent channel is not digital silence; edit / fade /
   gate padding is common in real recordings, so this is weak evidence by itself),
   side_to_mid_db + correlation (stereo width; None for mono-identical channels), attack_ms (10% -> 90% rise of the
   first event on a 5 ms RMS envelope: ~4 ms floor for an instant onset), decay_ms (overall peak -> 30 dB down on a
@@ -28,6 +29,7 @@ from scipy import ndimage, signal
 from . import audio
 
 SR = audio.SR
+ZERO_RUN = SR // 1000       # 1 ms: a shorter stretch of zeros is part of a wave, not silence
 BANDS = {'sub': (20, 60), 'low': (60, 250), 'lowmid': (250, 1000), 'mid': (1000, 4000), 'presence': (4000, 8000),
          'air': (8000, 16000), 'top': (16000, 24000)}
 KK_MAJ = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
@@ -162,6 +164,15 @@ def brightness_hz(m, sr=SR):
     return int(np.median(c))
 
 
+def _zeros(x):
+    """the sample frames of digital silence: stretches of at least ZERO_RUN frames at zero in every channel. A single
+    zero is where a wave crosses the line, and a quiet 16-bit passage is full of them"""
+    zero = np.all(np.abs(x) < 1e-6, axis=1)
+    edge = np.flatnonzero(np.diff(np.concatenate([[False], zero, [False]])))
+    run = edge[1::2] - edge[::2]
+    return int(run[run >= ZERO_RUN].sum())
+
+
 def measure(src, music=False, start=None, end=None, light=False):
     """objective measurements of a file path or a 48 kHz array; light=True skips the slow parts (onsets, HPSS, f0);
     a negative, reversed or out-of-file range raises ValueError"""
@@ -200,7 +211,7 @@ def measure(src, music=False, start=None, end=None, light=False):
     r20 = frame_rms(m, int(0.02 * SR))
     r['noise_floor_dbfs'] = round(db(np.percentile(r20, 10)), 1)
     r['dynamic_range_db'] = round(db(r20.max()) - r['noise_floor_dbfs'], 1)
-    r['digital_silence_frac'] = round(float(np.mean(np.all(np.abs(x) < 1e-6, axis=1))), 4)
+    r['digital_silence_frac'] = round(_zeros(x) / n, 4)
     mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
     sm = float(np.sqrt(np.mean(side ** 2)))
     r['side_to_mid_db'] = round(db(sm) - db(np.sqrt(np.mean(mid ** 2)) + 1e-12), 1) if sm > 1e-7 else None
