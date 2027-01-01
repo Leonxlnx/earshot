@@ -195,7 +195,8 @@ def measure(src, music=False, start=None, end=None, light=False):
         v = lra(x) if n >= 6 * SR else None
         if v is not None:
             r['lra_lu'] = round(v, 1)
-    r['clipped_samples'] = int(np.sum(np.abs(x) >= 0.999))
+    # sample frames with any channel at full scale: a mono file is in both channels
+    r['clipped_samples'] = int(np.sum(np.abs(x).max(axis=1) >= 0.999))
     r['dc'] = round(float(np.mean(m)), 5)
     r20 = frame_rms(m, int(0.02 * SR))
     r['noise_floor_dbfs'] = round(db(np.percentile(r20, 10)), 1)
