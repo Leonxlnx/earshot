@@ -592,6 +592,24 @@ def test_mcp_stdio_end_to_end(wav, tmp_path):
     assert not _is_error(llm_res) and 'LLM critique is off' in _text(llm_res)
 
 
+def test_mcp_names_the_parameters_a_tool_does_not_take(wav, tmp_path):
+    """`duration` for make's `dur` was dropped by the SDK without a word, and the answer looked clean"""
+    import anyio
+    path = wav(_bursts(3.0))
+    knock = {'want': 'a knock', 'out': str(tmp_path / 'k.wav'), 'sound': 'tick/wood'}
+
+    async def calls(s):
+        return [await s.call_tool(name, args) for name, args in (
+            ('make', {**knock, 'duration': 5, 'takes': 3}), ('measure', {'path': path, 'light': True, 'begin': 1}),
+            ('make', {**knock, '_meta': {'id': 1}}))]
+    made, meas, plain = anyio.run(_stdio_session, calls, str(tmp_path / 'server.log'))
+    assert not any(map(_is_error, (made, meas, plain)))
+    assert '\n\n(ignored: duration, takes; make takes want, out, sound, n, ' in _text(made)
+    text, js = _text(meas).split('\n\nJSON (compact): ')     # the line stands before the JSON, which stays valid
+    assert text.endswith('(ignored: begin; measure takes path, start, end, music, light, full)') and json.loads(js)
+    assert _text(plain).startswith('k.wav: tick/wood') and 'ignored' not in _text(plain)
+
+
 @pytest.mark.slow
 def test_mcp_stdio_describe_keeps_models_warm(wav, tmp_path):
     import importlib.util

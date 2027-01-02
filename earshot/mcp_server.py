@@ -29,6 +29,7 @@ kit.json into takes + kit.lock.json); earshot.forge.sfx / earshot.forge.kit.
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import functools
 import importlib.util
 import inspect
@@ -78,6 +79,7 @@ JSON_MAX = 7000
 SILENT_PEAK_DBFS = -70.0     # same near-silence line as describe
 TEXT_MAX = 24000
 _LOCK = threading.RLock()   # one tool call (or the warm-up) at a time: no import races, gentle on the CPU
+_UNKNOWN = contextvars.ContextVar('unknown', default='')   # a line on what the call passed and its tool does not take
 
 
 class ToolFailure(Exception):
@@ -209,7 +211,8 @@ def _format(r, full=False, ignored=()):
         head = ''
     if len(body) > TEXT_MAX and not full:
         body = body[:TEXT_MAX] + f'\n... (text cut at {TEXT_MAX} characters; full=true gives all of it)'
-    note = f'(this earshot version ignored: {", ".join(ignored)})' if ignored else ''
+    note = '\n'.join(x for x in (
+        _UNKNOWN.get(), f'(this earshot version ignored: {", ".join(ignored)})' if ignored else '') if x)
     if r.get('brief') and not full:      # the text is the whole answer (make, sounds): no JSON unless asked for
         return '\n\n'.join(x for x in (head, body, note) if x)
     js = json.dumps(_clean(r), ensure_ascii=False) if full else compact(r)
@@ -890,10 +893,24 @@ def _adapt(fn, Image, ToolError):
     return run
 
 
+def _noting(Server):
+    """Server whose answers name the parameters a tool does not take: the SDK drops them before the tool runs"""
+    takes = {fn.__name__[len('tool_'):]: list(inspect.signature(fn).parameters) for fn, _, _ in TOOLS}
+
+    class Noting(Server):
+        async def call_tool(self, name, arguments, *context):
+            # a name with a leading _ is the client's own (_meta), not a misspelt parameter
+            unknown = [k for k in arguments if k not in takes.get(name, arguments) and not k.startswith('_')]
+            _UNKNOWN.set(f'(ignored: {", ".join(unknown)}; {name} takes {", ".join(takes[name])})' if unknown else '')
+            return await super().call_tool(name, arguments, *context)
+    return Noting
+
+
 def build():
     """the configured MCP server object (not running)"""
     from . import __version__
     Server, Image, ToolError, ToolAnnotations = _sdk()
+    Server = _noting(Server)
     _field_types()
     try:
         srv = Server(name='earshot', instructions=INSTRUCTIONS, log_level='WARNING', version=__version__)
